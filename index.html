@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic Web Conformance Rig</title>
+<style>
+  :root { color-scheme: light; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 46rem; padding: 1.5rem; color: #14181f; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  .lede { color: #445; margin-top: 0; }
+  #items li { margin: .15rem 0; }
+  form { display: flex; gap: .5rem; margin: .75rem 0; flex-wrap: wrap; }
+  input { flex: 1 1 14rem; padding: .4rem .5rem; }
+  button { padding: .4rem .7rem; }
+  #agent-app { border: 1px solid #ccd; border-radius: 8px; padding: .75rem; margin-top: .5rem; }
+  #assistant-status { color: #445; font-size: .9rem; }
+  footer { margin-top: 2.5rem; color: #667; font-size: .85rem; border-top: 1px solid #dde; padding-top: .75rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agentic Web Conformance Rig</h1>
+  <p class="lede">A deliberately plain open agentic website: a public JSON agent manifest, a browser runtime, this page, and a chat where you supply your own model key. It exists only to test whether the organisers' conformance check can be passed.</p>
+</header>
+<main>
+  <section aria-labelledby="list-heading">
+    <h2 id="list-heading">A list the assistant can read and change</h2>
+    <ul id="items"></ul>
+    <form id="add-form">
+      <label for="new-item">New item</label>
+      <input id="new-item" name="item" required maxlength="200">
+      <button type="submit">Add</button>
+    </form>
+    <button id="clear-items" type="button">Clear the list</button>
+    <p id="list-status" role="status"></p>
+  </section>
+  <section aria-labelledby="chat-heading">
+    <h2 id="chat-heading">Ask the assistant</h2>
+    <p>Your messages and the list on this page go to the model provider you choose below. The site pays for nothing: the model calls use your own key. Anything that cannot be undone is confirmed with you first.</p>
+    <p id="assistant-status" role="status">Connecting the assistant…</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-tools">
+        <div data-ns-slot="agents"></div>
+        <details class="assistant-settings">
+          <summary>⚙ AI model settings</summary>
+          <div data-ns-slot="settings"></div>
+        </details>
+      </div>
+      <div data-ns-slot="chat"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  A test rig for the Open Agentic Web Challenge conformance check. No accounts, no analytics, nothing stored on a server.
+</footer>
+<script type="module">
+// Boots the browser runtime on this page, pointed at this folder.
+const status = document.querySelector("#assistant-status");
+const siteBase = new URL("./", import.meta.url).href;
+
+try {
+  const { boot } = await import("https://cdn.jsdelivr.net/gh/Ali-mohmed/agentic-web@main/skills/agentify-website/runtime/index.js");
+  const booted = await boot("#agent-app", {
+    originUrl: siteBase,
+    sandboxWorkerUrl: "https://cdn.jsdelivr.net/gh/Ali-mohmed/agentic-web@main/skills/agentify-website/runtime/sandbox-worker.js",
+  });
+  const needsKey = !booted.engine.mockLLM
+    && !booted.engine.publisherFundedLLM
+    && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+  status.textContent = needsKey
+    ? "The assistant needs your own model key. Open AI model settings below and paste it in."
+    : "The assistant is connected to this page.";
+} catch (error) {
+  status.textContent = "The assistant could not load (" + (error && error.message ? error.message : String(error)) + "). The list on this page still works.";
+  console.error("Assistant startup failed", error);
+}
+</script>
+</body>
+</html>

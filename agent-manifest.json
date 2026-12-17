@@ -1,0 +1,74 @@
+{
+  "brand": "Agentic Web Conformance Rig",
+  "networks": [
+    {
+      "name": "rig",
+      "front_man": "rig_assistant",
+      "hocon": "./rig.network.json",
+      "description": "Reads the list on this page, adds items to it and clears it, answering only from what the page's own actions return.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What is on the list?",
+        "Add milk to the list.",
+        "Empty the list."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This rig calls no partner sites. Only the page's own actions are used."
+  },
+  "theme": {
+    "primary": "#2b4c8c"
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "get_page_state",
+      "add_item",
+      "clear_items"
+    ],
+    "bridge": "./bridge/action-bridge.html"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "rig",
+    "front_man": "rig_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "rig",
+        "front_man": "rig_assistant",
+        "aliases": [
+          "rig",
+          "rig_assistant"
+        ],
+        "url": "rig"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  }
+}
