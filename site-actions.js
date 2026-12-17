@@ -1,80 +1,71 @@
-// The page's own state: a plain in-memory list. The page's buttons and the assistant's
-// site actions both call these functions, so they obey the same rules.
+// The page's own state: the last report the gate produced. The page's form and the
+// assistant's site actions both go through these functions, so they obey the same rules.
+
+import { auditUrl } from "./gate.js";
+
+function summarise(report) {
+  if (!report) return null;
+  return {
+    url: report.url,
+    verdict: report.verdict,
+    version: report.version,
+    page_title: report.page.title,
+    fetched_via: report.fetchedVia,
+    checks: report.checks.map((c) => ({ id: c.id, name: c.name, verdict: c.verdict, summary: c.plain })),
+    problems: report.checks.flatMap((c) => c.findings.map((f) => ({ check: c.name, where: f.where, what: f.what, cost: f.cost }))),
+    limits: report.limits,
+  };
+}
 
 export class Page {
-  static items = ["Write a note for the list"];
-  static version = 1;
+  static report = null;
+  static running = false;
 
-  /** Return a fresh copy of the page state. */
+  static setReport(report) {
+    Page.report = report;
+    return report;
+  }
+
   static getState() {
     return {
       title: document.title,
-      items: [...Page.items],
-      version: Page.version,
-      can_undo_clear: false,
+      has_report: Boolean(Page.report),
+      running: Page.running,
+      report: summarise(Page.report),
     };
   }
 
-  /** Add one item. */
-  static add(text) {
-    const value = String(text ?? "").trim();
+  /** Run the four deterministic checks on one address. No model is involved. */
+  static async runAudit(url) {
+    const value = String(url ?? "").trim();
     if (!value) {
-      return { ok: false, reason: "An item needs some text.", field: "text" };
+      return { ok: false, reason: "Give the address of the page to check, such as https://example.com/ar", field: "url" };
     }
-    if (value.length > 200) {
-      return { ok: false, reason: "An item can be at most 200 characters.", field: "text" };
+    if (!/^https?:\/\//i.test(value) && !/^[\w.-]+\.[a-z]{2,}/i.test(value)) {
+      return { ok: false, reason: "That is not a web address. Give a full URL such as https://example.com/ar", field: "url" };
     }
-    Page.items.push(value);
-    Page.version += 1;
-    Page.render();
-    return { ok: true, added: value, ...Page.getState() };
-  }
-
-  /** Empty the list. This cannot be undone: the items are gone. */
-  static clear() {
-    const removed = Page.items.length;
-    Page.items = [];
-    Page.version += 1;
-    Page.render();
-    return { ok: true, removed, ...Page.getState() };
-  }
-
-  /** Draw the list on the page. */
-  static render() {
-    const list = document.querySelector("#items");
-    if (!list) {
-      return;
-    }
-    list.replaceChildren();
-    for (const item of Page.items) {
-      const li = document.createElement("li");
-      li.textContent = item;
-      list.append(li);
-    }
-    const status = document.querySelector("#list-status");
-    if (status) {
-      status.textContent = Page.items.length ? `${Page.items.length} item(s).` : "The list is empty.";
+    Page.running = true;
+    try {
+      const report = await auditUrl(value, { timeoutMs: 4000, maxAttempts: 3 });
+      Page.setReport(report);
+      if (typeof window !== "undefined" && window.gate && window.gate.renderReport) {
+        window.gate.renderReport(report);
+        const field = document.querySelector("#gate-url");
+        if (field) field.value = report.url;
+        const status = document.querySelector("#gate-status");
+        if (status) status.textContent = "Checked " + report.url + ".";
+      }
+      return { ok: true, ...Page.getState() };
+    } catch (error) {
+      return { ok: false, reason: String(error && error.message ? error.message : error) };
+    } finally {
+      Page.running = false;
     }
   }
 
-  /** Wire the page's own controls. */
   static start() {
-    Page.render();
-    document.querySelector("#add-form")?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const input = document.querySelector("#new-item");
-      const result = Page.add(input.value);
-      if (result.ok) {
-        input.value = "";
-      } else {
-        document.querySelector("#list-status").textContent = result.reason;
-      }
-    });
-    document.querySelector("#clear-items")?.addEventListener("click", () => {
-      if (confirm("Clear every item from the list? This cannot be undone.")) {
-        Page.clear();
-      }
-    });
+    const field = document.querySelector("#gate-url");
+    if (field && Page.report) field.value = Page.report.url;
   }
 }
 
@@ -82,54 +73,38 @@ if (typeof window !== "undefined") {
   Page.start();
 }
 
-// Registers this page's operations with the agent runtime. agent-manifest.json loads this
-// module through "actions.module", and only the names in "actions.agentTools" become model
-// tools, called website_<name>.
-
 class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.readAction());
-    actions.register(SiteActions.addAction());
-    actions.register(SiteActions.clearAction());
+    actions.register(SiteActions.auditAction());
   }
 
   static readAction() {
     return {
       name: "get_page_state",
-      description: "Read the list on this page, its version and the page title. Call it before answering anything about the list.",
+      description: "Read the latest Arabic readiness report on this page: the four check results and every problem found. Call it before answering anything about a report.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => Page.getState(),
     };
   }
 
-  static addAction() {
+  static auditAction() {
     return {
-      name: "add_item",
-      description: "Call it only when the visitor asks. Adds one item to the visible list and returns the new list, or ok false with a reason.",
+      name: "run_audit",
+      description: "Run the four deterministic checks (right-to-left layout, Arabic fonts, number direction, clipped text) on one web address and return the measured report. Call it when the visitor asks for a page to be checked.",
       effect: "write",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["text"],
+        required: ["url"],
         properties: {
-          text: { type: "string", minLength: 1, maxLength: 200, description: "The item's text." },
+          url: { type: "string", minLength: 4, maxLength: 400, description: "The full address of the page to check, such as https://example.com/ar" },
         },
       },
-      execute: (args) => Page.add(args.text),
-    };
-  }
-
-  static clearAction() {
-    return {
-      name: "clear_items",
-      description: "Call it only when the visitor asks to empty the list. Removes every item. This cannot be undone, so the visitor is asked to confirm before it runs.",
-      effect: "irreversible",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => Page.clear(),
+      execute: (args) => Page.runAudit(args && args.url),
     };
   }
 }
 
-// The runtime calls the module's registerActions export.
 export const registerActions = SiteActions.registerActions;

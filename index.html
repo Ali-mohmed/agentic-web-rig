@@ -3,42 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Web Conformance Rig</title>
+<title>Arabic Readiness Gate</title>
 <style>
-  :root { color-scheme: light; }
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 46rem; padding: 1.5rem; color: #14181f; }
-  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
-  h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
-  .lede { color: #445; margin-top: 0; }
-  #items li { margin: .15rem 0; }
-  form { display: flex; gap: .5rem; margin: .75rem 0; flex-wrap: wrap; }
-  input { flex: 1 1 14rem; padding: .4rem .5rem; }
-  button { padding: .4rem .7rem; }
-  #agent-app { border: 1px solid #ccd; border-radius: 8px; padding: .75rem; margin-top: .5rem; }
-  #assistant-status { color: #445; font-size: .9rem; }
-  footer { margin-top: 2.5rem; color: #667; font-size: .85rem; border-top: 1px solid #dde; padding-top: .75rem; }
+  :root { color-scheme: light; --ink:#14181f; --muted:#4a5568; --line:#d7dde8; --pass:#0f7a3d; --fail:#b3261e; --bg:#f7f9fc; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--ink); background: var(--bg); }
+  main, header.top, footer { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+  header.top { padding-top: 2rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .35rem; }
+  .lede { color: var(--muted); margin: 0 0 1.25rem; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 1rem; }
+  form.gate { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  label.gate-label { font-weight: 600; width: 100%; }
+  input[type=url] { flex: 1 1 18rem; padding: .55rem .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  button { font: inherit; padding: .55rem .9rem; border-radius: 8px; border: 1px solid #2b4c8c; background: #2b4c8c; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #2b4c8c; }
+  button:disabled { opacity: .55; cursor: progress; }
+  #gate-status { margin: .7rem 0 0; color: var(--muted); font-size: .92rem; min-height: 1.2em; }
+  .verdict { display: flex; gap: .8rem; align-items: center; padding: .9rem 1rem; border-radius: 10px; font-weight: 600; margin: 0 0 1rem; }
+  .verdict.pass { background: #e8f5ec; color: var(--pass); border: 1px solid #b7e0c4; }
+  .verdict.fail { background: #fdecea; color: var(--fail); border: 1px solid #f3c2bd; }
+  .check { border: 1px solid var(--line); border-radius: 10px; background: #fff; margin: 0 0 .8rem; overflow: hidden; }
+  .check > summary { list-style: none; cursor: pointer; padding: .85rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; align-items: baseline; }
+  .check > summary::-webkit-details-marker { display: none; }
+  .chip { font-size: .78rem; font-weight: 700; letter-spacing: .04em; padding: .15rem .45rem; border-radius: 6px; }
+  .chip.pass { background: #e8f5ec; color: var(--pass); }
+  .chip.fail { background: #fdecea; color: var(--fail); }
+  .check h3 { font-size: 1.02rem; margin: 0; }
+  .check p.plain { margin: .1rem 0 0; color: var(--ink); }
+  .check p.cost { margin: .25rem 0 0; color: var(--muted); font-size: .93rem; }
+  .detail { padding: 0 1rem 1rem; border-top: 1px solid #eef1f6; }
+  .detail h4 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1rem 0 .4rem; }
+  .detail ul { margin: 0; padding-left: 1.1rem; }
+  .detail li { margin: .3rem 0; }
+  table.ev { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  table.ev th, table.ev td { text-align: left; vertical-align: top; padding: .3rem .4rem; border-bottom: 1px solid #eef1f6; }
+  table.ev th { color: var(--muted); font-weight: 600; width: 34%; }
+  .limits { font-size: .88rem; color: var(--muted); }
+  .limits li { margin: .2rem 0; }
+  #agent-app { border: 1px solid var(--line); border-radius: 10px; padding: .75rem; background: #fff; }
+  #assistant-status { color: var(--muted); font-size: .9rem; }
+  details.settings { margin-top: .5rem; }
+  footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: .75rem; padding-bottom: 2rem; }
+  code { font-size: .9em; background: #eef1f6; padding: .05rem .25rem; border-radius: 4px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Agentic Web Conformance Rig</h1>
-  <p class="lede">A deliberately plain open agentic website: a public JSON agent manifest, a browser runtime, this page, and a chat where you supply your own model key. It exists only to test whether the organisers' conformance check can be passed.</p>
+<header class="top">
+  <h1>Arabic Readiness Gate</h1>
+  <p class="lede">Give one web address. Four checks run in code, not by a model: right-to-left layout, Arabic fonts, number direction, and clipped text. You get a pass or fail for each, with the evidence the check used.</p>
 </header>
 <main>
-  <section aria-labelledby="list-heading">
-    <h2 id="list-heading">A list the assistant can read and change</h2>
-    <ul id="items"></ul>
-    <form id="add-form">
-      <label for="new-item">New item</label>
-      <input id="new-item" name="item" required maxlength="200">
-      <button type="submit">Add</button>
+  <section class="card" aria-labelledby="run-heading">
+    <h2 id="run-heading" style="font-size:1.05rem;margin:0 0 .6rem">Check a page</h2>
+    <form class="gate" id="gate-form">
+      <label class="gate-label" for="gate-url">Page address</label>
+      <input id="gate-url" name="url" type="url" inputmode="url" placeholder="https://example.com/ar" autocomplete="url" required>
+      <button id="gate-run" type="submit">Run the gate</button>
     </form>
-    <button id="clear-items" type="button">Clear the list</button>
-    <p id="list-status" role="status"></p>
+    <p id="gate-status" role="status">Nothing checked yet.</p>
   </section>
+  <div id="gate-report" aria-live="polite"></div>
+
   <section aria-labelledby="chat-heading">
-    <h2 id="chat-heading">Ask the assistant</h2>
-    <p>Your messages and the list on this page go to the model provider you choose below. The site pays for nothing: the model calls use your own key. Anything that cannot be undone is confirmed with you first.</p>
+    <h2 id="chat-heading" style="font-size:1.05rem;margin:2rem 0 .4rem">Ask the assistant about a report</h2>
+    <p class="limits" style="margin-top:0">The assistant reads the report the gate produced and explains it in its own words. It cannot change a result, and it has no way to invent one: the checks above are the only source. Your messages and the report go to the model provider you choose below, with your own key. The gate itself needs no key.</p>
     <p id="assistant-status" role="status">Connecting the assistant…</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
@@ -54,27 +83,104 @@
   </section>
 </main>
 <footer>
-  A test rig for the Open Agentic Web Challenge conformance check. No accounts, no analytics, nothing stored on a server.
+  A free, open tool from Ali Mohamed. No accounts, no analytics, nothing stored on a server. Reports are built from measurements of the page in your own browser.
 </footer>
+
 <script type="module">
-// Boots the browser runtime on this page, pointed at this folder.
+import { auditUrl, auditHtml, VERSION } from "./gate.js";
+import { Page } from "./site-actions.js";
+
+const form = document.querySelector("#gate-form");
+const urlField = document.querySelector("#gate-url");
+const runButton = document.querySelector("#gate-run");
+const statusEl = document.querySelector("#gate-status");
+const reportEl = document.querySelector("#gate-report");
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+export function renderReport(report) {
+  const passed = report.checks.filter((c) => c.verdict === "pass").length;
+  const head = '<div class="verdict ' + report.verdict + '">' +
+    (report.verdict === "pass"
+      ? "PASS — all four checks hold on " + esc(report.url)
+      : "FAIL — " + (4 - passed) + " of 4 checks fail on " + esc(report.url)) +
+    "</div>";
+  const cards = report.checks.map((c, i) => {
+    const findings = c.findings.length
+      ? "<h4>What is wrong</h4><ul>" + c.findings.map((f) => "<li><strong>" + esc(f.where) + "</strong><br>" + esc(f.what) +
+          "<br><span class='limits'>" + esc(f.cost) + "</span><br><span class='limits'><code>" + esc(f.evidence) + "</code></span></li>").join("") + "</ul>"
+      : "";
+    return '<details class="check"' + (c.verdict === "fail" ? " open" : "") + '><summary>' +
+      '<span class="chip ' + c.verdict + '">' + c.verdict.toUpperCase() + "</span>" +
+      "<h3>" + (i + 1) + ". " + esc(c.name) + "</h3>" +
+      '<p class="plain" style="grid-column:2">' + esc(c.plain) + "</p>" +
+      '<p class="cost" style="grid-column:2">' + esc(c.cost) + "</p>" +
+      "</summary><div class='detail'>" + findings +
+      "<h4>Evidence this check used</h4><table class='ev'>" +
+      c.evidence.map((e) => "<tr><th>" + esc(e.label) + "</th><td>" + esc(e.value) + "</td></tr>").join("") +
+      "</table></div></details>";
+  }).join("");
+  const limits = "<details class='card'><summary><strong>What this gate cannot see</strong></summary><ul class='limits'>" +
+    report.limits.map((l) => "<li>" + esc(l) + "</li>").join("") +
+    "<li>Fetched " + esc(report.fetchedVia) + ", page title \"" + esc(report.page.title) + "\", " + report.bytes + " bytes, gate version " + esc(report.version) + ".</li></ul></details>";
+  const json = "<details class='card'><summary><strong>Machine-readable report (JSON)</strong></summary><pre style='overflow:auto;font-size:.8rem'>" +
+    esc(JSON.stringify(report, null, 2)) + "</pre></details>";
+  reportEl.innerHTML = head + cards + limits + json;
+}
+
+async function runGate(input, options = {}) {
+  runButton.disabled = true;
+  statusEl.textContent = "Fetching " + input + " and measuring the rendered page…";
+  reportEl.innerHTML = "";
+  try {
+    const report = options.html ? await auditHtml(options.html, { url: input, finalUrl: input, via: "pasted HTML" }) : await auditUrl(input);
+    renderReport(report);
+    Page.setReport(report);
+    statusEl.textContent = "Measured in your browser. " + (report.verdict === "pass" ? "All four checks pass." : "Some checks fail; open each one for the evidence.");
+    return report;
+  } catch (error) {
+    statusEl.textContent = "The gate could not finish: " + (error && error.message ? error.message : String(error));
+    reportEl.innerHTML = "";
+    Page.setReport(null);
+    return null;
+  } finally {
+    runButton.disabled = false;
+  }
+}
+
+window.gate = { runGate, auditUrl, auditHtml, renderReport, version: VERSION };
+Page.start();
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = urlField.value.trim();
+  if (value) runGate(value);
+});
+
+// ?url=… lets another page or a test open a report directly.
+const preset = new URLSearchParams(location.search).get("url");
+if (preset) {
+  urlField.value = preset;
+  runGate(preset);
+}
+</script>
+<script type="module">
 const status = document.querySelector("#assistant-status");
 const siteBase = new URL("./", import.meta.url).href;
-
 try {
   const { boot } = await import("https://cdn.jsdelivr.net/gh/Ali-mohmed/agentic-web@main/skills/agentify-website/runtime/index.js");
   const booted = await boot("#agent-app", {
     originUrl: siteBase,
     sandboxWorkerUrl: "https://cdn.jsdelivr.net/gh/Ali-mohmed/agentic-web@main/skills/agentify-website/runtime/sandbox-worker.js",
   });
-  const needsKey = !booted.engine.mockLLM
-    && !booted.engine.publisherFundedLLM
-    && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+  const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
   status.textContent = needsKey
-    ? "The assistant needs your own model key. Open AI model settings below and paste it in."
-    : "The assistant is connected to this page.";
+    ? "The assistant needs your own model key. Open AI model settings below and paste it in. The gate above works without it."
+    : "The assistant is connected and can read the latest report.";
 } catch (error) {
-  status.textContent = "The assistant could not load (" + (error && error.message ? error.message : String(error)) + "). The list on this page still works.";
+  status.textContent = "The assistant could not load (" + (error && error.message ? error.message : String(error)) + "). The gate above still works.";
   console.error("Assistant startup failed", error);
 }
 </script>

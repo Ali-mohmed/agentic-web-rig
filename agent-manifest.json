@@ -1,18 +1,18 @@
 {
-  "brand": "Agentic Web Conformance Rig",
+  "brand": "Arabic Readiness Gate",
   "networks": [
     {
-      "name": "rig",
-      "front_man": "rig_assistant",
-      "hocon": "./rig.network.json",
-      "description": "Reads the list on this page, adds items to it and clears it, answering only from what the page's own actions return.",
+      "name": "gate",
+      "front_man": "gate_assistant",
+      "hocon": "./gate.network.json",
+      "description": "Runs the four deterministic Arabic readiness checks on one web address, reads the latest report and answers only from what those checks measured.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
-        "What is on the list?",
-        "Add milk to the list.",
-        "Empty the list."
+        "Check https://www.aljazeera.net/",
+        "What did the last report find?",
+        "Is the layout right to left?"
       ]
     }
   ],
@@ -41,15 +41,14 @@
     "module": "./site-actions.js",
     "agentTools": [
       "get_page_state",
-      "add_item",
-      "clear_items"
+      "run_audit"
     ],
     "bridge": "./bridge/action-bridge.html"
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "rig",
-    "front_man": "rig_assistant",
+    "network": "gate",
+    "front_man": "gate_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -57,13 +56,13 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "rig",
-        "front_man": "rig_assistant",
+        "network": "gate",
+        "front_man": "gate_assistant",
         "aliases": [
-          "rig",
-          "rig_assistant"
+          "gate",
+          "gate_assistant"
         ],
-        "url": "rig"
+        "url": "gate"
       }
     ],
     "imports": [],
