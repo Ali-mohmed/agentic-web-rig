@@ -23,7 +23,7 @@
   },
   "tools": [
     {
-      "name": "rig_assistant",
+      "name": "gate_assistant",
       "function": {
         "description": "Runs the Arabic readiness gate on one web address and explains the measured report.",
         "parameters": {
