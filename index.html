@@ -63,6 +63,13 @@
     </form>
     <p id="gate-status" role="status">Nothing checked yet.</p>
   </section>
+  <section class="card" id="paste-card" aria-labelledby="paste-heading">
+    <h2 id="paste-heading" style="font-size:1.05rem;margin:0 0 .4rem">Or paste the page's HTML</h2>
+    <p class="limits" style="margin:0 0 .6rem">A page served from a static host cannot read another domain itself, so the gate asks a free public relay for the page you name. When that relay is down, open the page you want checked, use View Source (Ctrl+U or Cmd+U), copy everything, and paste it here. The four checks and the report are identical, and the address above is used to resolve the page's own links.</p>
+    <label class="gate-label" for="paste-html">Page HTML</label>
+    <textarea id="paste-html" rows="6" style="width:100%;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px" placeholder="&lt;!doctype html&gt; …"></textarea>
+    <div style="margin-top:.6rem"><button id="paste-run" type="button">Check the pasted HTML</button></div>
+  </section>
   <div id="gate-report" aria-live="polite"></div>
 
   <section aria-labelledby="chat-heading">
@@ -141,9 +148,19 @@ async function runGate(input, options = {}) {
     statusEl.textContent = "Measured in your browser. " + (report.verdict === "pass" ? "All four checks pass." : "Some checks fail; open each one for the evidence.");
     return report;
   } catch (error) {
-    statusEl.textContent = "The gate could not finish: " + (error && error.message ? error.message : String(error));
+    const message = error && error.message ? error.message : String(error);
+    const relayDown = /could not fetch/i.test(message);
+    statusEl.textContent = relayDown
+      ? "The relay is down, so the page could not be fetched. Paste the page's HTML below and the gate runs the same four checks on it."
+      : "The gate could not finish: " + message;
     reportEl.innerHTML = "";
     Page.setReport(null);
+    if (relayDown) {
+      const card = document.querySelector("#paste-card");
+      if (card) card.scrollIntoView({ block: "center" });
+      const field = document.querySelector("#paste-html");
+      if (field) field.focus();
+    }
     return null;
   } finally {
     runButton.disabled = false;
@@ -157,6 +174,15 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const value = urlField.value.trim();
   if (value) runGate(value);
+});
+
+document.querySelector("#paste-run").addEventListener("click", () => {
+  const html = document.querySelector("#paste-html").value;
+  if (!html.trim()) {
+    statusEl.textContent = "Paste the page's HTML first: open the page, View Source, copy everything.";
+    return;
+  }
+  runGate(urlField.value.trim() || "the pasted page", { html });
 });
 
 // ?url=… lets another page or a test open a report directly.
