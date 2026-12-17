@@ -348,6 +348,7 @@ function checkFonts(doc, samples) {
     });
   }
   let unverified = 0;
+  let noFontFile = 0;
 
   for (const entry of Array.from(families.values()).slice(0, 6)) {
     const names = entry.fam.split(",").map((n) => n.trim().replace(/^["']|["']$/g, ""));
@@ -389,10 +390,16 @@ function checkFonts(doc, samples) {
     } else if (!pageFont) {
       // The page names no font file of its own. That is worth saying, but it is not a rendering
       // fault: a visitor's device may well have the font. Reported as a warning, never a fail.
-      unverified += 1;
+      noFontFile += 1;
     } else if (!resolved && pageFontFailed) {
       unverified += 1;
     }
+  }
+  if (noFontFile) {
+    evidence.push({
+      label: "no font file from the page",
+      value: noFontFile + " font stack(s) name no font the page ships, so the visitor's device supplies the Arabic typeface. Not counted as a failure: the page cannot control it, and the glyphs it draws here are real.",
+    });
   }
   if (unverified) {
     evidence.push({
@@ -402,7 +409,11 @@ function checkFonts(doc, samples) {
   }
   const verdict = findings.length === 0 ? "pass" : "fail";
   const plain = verdict === "pass"
-    ? (unverified ? "Arabic draws with real glyphs and the letters join. The page's own font file did not load in this test browser, so this check could not confirm it here." : "Arabic draws with a font that has real Arabic glyphs, and the letters join.")
+    ? (unverified
+        ? "Arabic draws with real glyphs and the letters join. The page's own font file did not load in this test browser, so this check could not confirm it here."
+        : noFontFile
+          ? "Arabic draws with real glyphs and the letters join, in a font the visitor's device supplies: the page ships no Arabic font file of its own."
+          : "Arabic draws with a font that has real Arabic glyphs, and the letters join.")
     : findings.length + " font problem(s): Arabic draws as missing glyphs, or the letters do not join.";
   return {
     id: "fonts",
